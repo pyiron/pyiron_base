@@ -873,7 +873,7 @@ class JobCore(HasGroups):
 
         # Update the database entry
         if self.job_id is not None:
-            if new_database_entry:
+            if new_database_entry and not state.database.database_is_disabled:
                 _copy_database_entry(
                     new_job_core=new_job_core,
                     job_copied_id=self.job_id,
@@ -881,6 +881,8 @@ class JobCore(HasGroups):
                 )
             else:
                 new_job_core.reset_job_id(job_id=None)
+                if new_database_entry and state.database.database_is_disabled:
+                    new_job_core.project.db.force_reset()
 
         # Copy files outside the HDF5 file
         if copy_files and os.path.exists(self.working_directory):

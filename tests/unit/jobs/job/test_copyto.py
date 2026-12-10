@@ -3,8 +3,9 @@
 # Distributed under the terms of "New BSD License", see the LICENSE file.
 
 import os
+import tempfile
 from pyiron_base.project.generic import Project
-from pyiron_base._tests import TestWithProject
+from pyiron_base._tests import PyironTestCase, TestWithProject
 
 
 class TestCopyTo(TestWithProject):
@@ -67,6 +68,27 @@ class TestCopyTo(TestWithProject):
 
         ham.remove()
         new_ham.remove()
+
+
+class TestCopyToWithoutDatabase(PyironTestCase):
+    def test_copy_to_project_without_database(self):
+        from pyiron_base.state import state
+
+        was_disabled = state.database._database_is_disabled
+        state.database._database_is_disabled = True
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                pr1 = Project(os.path.join(tmpdir, "src"))
+                pr2 = Project(os.path.join(tmpdir, "dst"))
+                ham = pr1.create_job("ScriptJob", "job_no_db")
+                ham.save()
+                loaded = pr1["job_no_db"]
+                copied = loaded.copy_to(project=pr2)
+                self.assertEqual(copied.name, "job_no_db")
+                self.assertIn("job_no_db", pr2.job_table()["job"].values)
+                self.assertEqual(pr2["job_no_db"].name, "job_no_db")
+        finally:
+            state.database._database_is_disabled = was_disabled
 
 
 if __name__ == "__main__":
